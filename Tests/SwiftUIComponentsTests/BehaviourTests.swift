@@ -81,7 +81,7 @@ import Testing
         await second.answer(nil)
         await first.answer("taken")              // the slow server answers about "admin"
         #expect(field.problem == nil && !field.isChecking)
-        #expect(await field.validate())
+        #expect(await Outcome.of { await field.validate() } == true)
     }
 
     @Test func asksOnceAPauseAndNotForEveryKey() async {
@@ -108,12 +108,12 @@ import Testing
         let reply = Reply<String?>()
         let field = FieldModel("mali", clock: clock) { _ in await reply.get() }
         field.leave()
-        let submit = Task { await field.validate() }
+        let submit = Outcome { await field.validate() }
         await settle()
         #expect(reply.asked == 1)
         await reply.answer(nil)
-        #expect(await submit.value)
-        #expect(await field.validate())          // the answer is known
+        #expect(submit.value == true)
+        #expect(await Outcome.of { await field.validate() } == true)   // the answer is known
         #expect(reply.asked == 1)
     }
 
@@ -124,11 +124,11 @@ import Testing
         field.text = "mali"
         await clock.advance(0.4)
         #expect(reply.asked == 1)
-        let submit = Task { await field.validate() }
+        let submit = Outcome { await field.validate() }
         await settle()
         #expect(reply.asked == 1)
         await reply.answer(nil)
-        #expect(await submit.value)
+        #expect(submit.value == true)
     }
 
     @Test func submittingDoesNotWaitForThePause() async {
@@ -138,35 +138,35 @@ import Testing
         await settle()
         await reply.answer(nil)
         field.text = "mali"
-        let submit = Task { await field.validate() }
+        let submit = Outcome { await field.validate() }
         await settle()
         #expect(reply.asked == 2)
         await reply.answer("taken")
-        #expect(await !submit.value)
+        #expect(submit.value == false)
         await clock.advance(1)
         #expect(reply.asked == 2 && field.problem == "taken")
-        #expect(await !field.validate())         // still taken, still known
+        #expect(await Outcome.of { await field.validate() } == false)   // still taken, still known
     }
 
     @Test func aTextChangedDuringTheCheckIsNotValidated() async {
         let reply = Reply<String?>()
         let field = FieldModel("mali", clock: clock) { _ in await reply.get() }
-        let submit = Task { await field.validate() }
+        let submit = Outcome { await field.validate() }
         await settle()
         field.text = "admin"
         await reply.answer(nil)
-        #expect(await !submit.value)
+        #expect(submit.value == false)
     }
 
     /// The name is checked by a server; the address, long found to be fine, is spoiled meanwhile.
     @Test func aFormIsNotValidWhenAnotherFieldWasChangedDuringTheCheck() async {
         let reply = Reply<String?>()
         let mail = FieldModel("mali@example.com", rules: [.email("mail")]), name = FieldModel("mali", clock: clock) { _ in await reply.get() }
-        let submit = Task { await FieldModel.validate([mail, name]) }
+        let submit = Outcome { await FieldModel.validate([mail, name]) }
         await settle()
         mail.text = "mali"
         await reply.answer(nil)
-        #expect(await !submit.value)
+        #expect(submit.value == false)
         #expect(mail.problem == "mail")
     }
 

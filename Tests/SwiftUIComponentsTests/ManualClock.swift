@@ -67,3 +67,15 @@ final class ManualClock: Clock, @unchecked Sendable {
         await settle()
     }
 }
+
+/// Work whose result is looked at and not waited for: a check that never ends fails its test instead of stopping it.
+@MainActor final class Outcome<Value: Sendable> {
+    private(set) var value: Value?
+    init(_ work: @escaping @MainActor () async -> Value) { Task { value = await work() } }
+
+    static func of(_ work: @escaping @MainActor () async -> Value) async -> Value? {
+        let outcome = Outcome(work)
+        await settle()
+        return outcome.value
+    }
+}
