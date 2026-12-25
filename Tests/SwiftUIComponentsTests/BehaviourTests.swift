@@ -158,6 +158,18 @@ import Testing
         #expect(await !submit.value)
     }
 
+    /// The name is checked by a server; the address, long found to be fine, is spoiled meanwhile.
+    @Test func aFormIsNotValidWhenAnotherFieldWasChangedDuringTheCheck() async {
+        let reply = Reply<String?>()
+        let mail = FieldModel("mali@example.com", rules: [.email("mail")]), name = FieldModel("mali", clock: clock) { _ in await reply.get() }
+        let submit = Task { await FieldModel.validate([mail, name]) }
+        await settle()
+        mail.text = "mali"
+        await reply.answer(nil)
+        #expect(await !submit.value)
+        #expect(mail.problem == "mail")
+    }
+
     @Test func rules() {
         let email = FieldModel.Rule.email("no").problem
         for good in ["", "a@b.co", "mali.s+news@mail.example.com", "มะลิ@ตัวอย่าง.ไทย"] { #expect(email(good) == nil, "\(good)") }
@@ -194,7 +206,7 @@ import Testing
         await clock.advance(3)
         center.show("offline", tone: .error)
         center.show("next")
-        #expect(center.current?.count == 2 && center.waiting.count == 1)
+        #expect(center.current?.count == 2 && center.waiting.map(\.count) == [2])
         await clock.advance(3)
         #expect(center.current?.message == "offline")
         await clock.advance(1)
@@ -226,11 +238,37 @@ import Testing
         #expect(center.current == nil)
     }
 
+    @Test func everyUndoIsKept() {
+        let center = center
+        var undone: [String] = []
+        for mail in ["A", "B"] { center.show("Archived", action: NoticeAction("Undo") { undone.append(mail) }) }
+        for _ in 0..<2 {
+            center.current?.action?.perform()
+            center.dismiss()
+        }
+        #expect(undone == ["A", "B"] && center.current == nil)
+    }
+
+    @Test func anErrorDoesNotWaitForAnAnswer() async {
+        let center = center
+        center.show("Archived", action: NoticeAction("Undo") {})
+        center.show("next")
+        center.show("failed", tone: .error, action: NoticeAction("Retry") {})
+        center.show("failed too", tone: .error)
+        #expect(center.current?.message == "failed")     // the first error stays; it waits for an answer as well
+        center.dismiss()
+        await clock.advance(4)
+        #expect(center.current?.message == "Archived" && center.waiting.map(\.message) == ["next"])
+        await clock.advance(60)
+        #expect(center.current?.action != nil)
+    }
+
     @Test func timeStandsStillUnderAFinger() async {
         let center = center
         center.show("one")
         await clock.advance(3)
         center.hold()
+        center.show("one")
         await clock.advance(60)
         #expect(center.current?.message == "one")
         center.release()
@@ -239,6 +277,17 @@ import Testing
         await clock.advance(0.1)
         #expect(center.current == nil)
         center.release()
+        #expect(center.current == nil)
+
+        center.show("two")                       // swiped away; the next one has not been touched
+        center.show("three")
+        center.hold()
+        center.dismiss()
+        await clock.advance(3)
+        center.show("three")
+        await clock.advance(3.9)
+        #expect(center.current?.count == 2)
+        await clock.advance(0.1)
         #expect(center.current == nil)
     }
 

@@ -79,6 +79,11 @@ private func tokens(_ json: String) throws -> TokenSet { try TokenSet(Data(json.
         #expect(refusal?.pairs.count == 3)   // as text on both backgrounds, and white on it
         #expect(refusal?.pairs.allSatisfy { $0.hasPrefix("light: ") } == true)
 
+        for name in ["background", "surface", "accent", "danger"] {
+            let glass = try tokens(##"{"color": {"\##(name)": {"$value": "#00000080"}}}"##)
+            #expect(throws: TokenSet.Problem.invalid("color.\(name)", reason: "has to be opaque")) { try Theme(brand: glass, brandDark: none) }
+        }
+
         let fixed = try tokens(##"{"color": {"accent": {"$value": "#7a5c00"}}}"##)
         let theme = try Theme(brand: fixed, brandDark: yellow)
         #expect(theme.light.accent == RGBA(hex: "#7a5c00") && theme.dark.accent == RGBA(hex: "#ffd500"))

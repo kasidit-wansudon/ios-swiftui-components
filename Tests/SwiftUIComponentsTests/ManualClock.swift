@@ -61,7 +61,9 @@ final class ManualClock: Clock, @unchecked Sendable {
         return await withCheckedContinuation { waiting.append($0) }
     }
     func answer(_ value: Value) async {
-        waiting.removeFirst().resume(returning: value)
+        let asking = waiting   // all of them: a question too many should fail a test, not let it wait forever
+        waiting = []
+        asking.forEach { $0.resume(returning: value) }
         await settle()
     }
 }

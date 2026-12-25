@@ -15,6 +15,20 @@ import Testing
         #expect(screen.elements.first?.role == "AXTextField")
     }
 
+    @Test func leavingAFieldWithTheKeyboardShowsTheMistake() async throws {
+        let mail = FieldModel(rules: [.email("Not an address")]), name = FieldModel()
+        let screen = await Screen(VStack { FloatingField("Email", mail); FloatingField("Name", name) })
+        let inputs = screen.inputs
+        try #require(inputs.count == 2)
+        screen.window.makeFirstResponder(inputs[0])
+        await screen.refresh()
+        mail.text = "mali"
+        await screen.refresh()
+        #expect(mail.problem == nil)
+        screen.window.makeFirstResponder(inputs[1])
+        try await screen.wait { mail.problem == "Not an address" }
+    }
+
     @Test func aButtonThatWorksSaysSoAndKeepsItsSize() async throws {
         let order = Reply<Void>()
         let screen = await Screen(ActionButton("Send order") { await order.get() })
@@ -75,7 +89,24 @@ import Testing
         #expect(screen.elements.map { $0.label + $0.value } == ["Mali Saetang", "120 new"])
     }
 
+    @Test func samplesOfASkeletonCannotBeClicked() async {
+        var clicks = 0
+        let sample = Color.blue.frame(width: 200, height: 200).onTapGesture { clicks += 1 }
+        await Screen(sample.skeleton(true)).clickCenter()
+        #expect(clicks == 0)
+        await Screen(sample.skeleton(false)).clickCenter()
+        #expect(clicks == 1)
+    }
+
     // MARK: Pixels
+
+    @Test func aSkeletonShowsBarsAndNotTheSample() async {
+        let sample = Text(verbatim: "WWWWWWWW").font(.system(size: 60, weight: .black)).foregroundStyle(.black)
+        let page = Color.white
+        #expect(await Screen(page.overlay { sample.skeleton(false) }).darkest() < 0.1)
+        let bars = await Screen(page.overlay { sample.skeleton(true) }).darkest()
+        #expect(bars > 0.5 && bars < 0.95)
+    }
 
     @Test func theThemeReachesTheScreen() async throws {
         let brand = try TokenSet(Data(##"{"color": {"accent": {"$value": "#0000c0"}}}"##.utf8))
@@ -118,15 +149,43 @@ import Testing
 
     subscript(label: String) -> Element? { elements.first { $0.label == label } }
 
+    var inputs: [NSTextField] {
+        func fields(in view: NSView) -> [NSTextField] { (view as? NSTextField).map { [$0] } ?? view.subviews.flatMap(fields) }
+        return fields(in: host).sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
+    }
+
+    /// Windows take clicks only while they are open, so this one opens where nobody sees it.
+    func clickCenter() async {
+        window.setFrameOrigin(CGPoint(x: -20_000, y: -20_000))
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        await refresh()
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            window.sendEvent(NSEvent.mouseEvent(with: type, location: CGPoint(x: host.bounds.midX, y: host.bounds.midY), modifierFlags: [],
+                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+        }
+        await refresh()
+    }
+
     /// Whether the picture has this color in the middle, up to rounding.
     func center(shows color: RGBA) -> Bool {
+        let size = host.bounds.size, data = pixels(), offset = (Int(size.height) / 2 * Int(size.width) + Int(size.width) / 2) * 4
+        return zip([color.red, color.green, color.blue], 0...).allSatisfy { abs($0 * 255 - Double(data[offset + $1])) <= 1 }
+    }
+
+    /// The red part of the darkest pixel, 0 to 1.
+    func darkest() -> Double {
+        let data = pixels()
+        return Double(stride(from: 0, to: data.count, by: 4).map { data[$0] }.min()!) / 255
+    }
+
+    private func pixels() -> [UInt8] {
         let size = host.bounds.size
-        let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+        let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: Int(size.width) * 4,
                                 space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         host.displayIgnoringOpacity(host.bounds, in: NSGraphicsContext(cgContext: context, flipped: false))
-        guard let data = context.data?.assumingMemoryBound(to: UInt8.self) else { return false }
-        let offset = Int(size.height) / 2 * context.bytesPerRow + Int(size.width) / 2 * 4
-        return zip([color.red, color.green, color.blue], 0...).allSatisfy { abs($0 * 255 - Double(data[offset + $1])) <= 1 }
+        return Array(UnsafeRawBufferPointer(start: context.data!, count: Int(size.width * size.height) * 4))
     }
 
     /// What can be reached, without the groups around it.

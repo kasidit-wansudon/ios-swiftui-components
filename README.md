@@ -51,8 +51,8 @@ struct SignUp: View {
 | Component | What it takes care of |
 |---|---|
 | `ActionButton` | Runs async work once, however often it is tapped. The spinner comes after 0.2 s and stays at least 0.4 s, so it never flickers; the width does not change. `ComponentButtonStyle` gives the look to other buttons and links. |
-| `FloatingField`, `FieldModel` | Mistakes show when the field is left and disappear while they are repaired. A question to the server waits for a pause in typing, and a late answer about an old text is ignored. |
-| `ToastCenter`, `Banner` | One message at a time, for as long as it takes to read. Errors go first, repeated messages are counted, and one with a button ("Undo") waits for its answer. |
+| `FloatingField`, `FieldModel` | Mistakes show when the field is left and disappear while they are repaired. A question to the server waits for a pause in typing, and a late answer about an old text is ignored. `FieldModel.validate` says no when any field was changed while it waited. |
+| `ToastCenter`, `Banner` | One message at a time, for as long as it takes to read. Errors go first and repeated messages are counted. One with a button ("Undo") waits for its answer and steps aside only for an error. |
 | `BadgedTabBar`, `CountBadge` | `99+`, and a callback for a tap on the open tab. |
 | `.skeleton(isLoading)` | Turns any view into its own placeholder. |
 | `Avatar` | Picture or initials, also for Thai (เกศินี is ก, not เ) and East Asian names. A name has the same color on every device. |
@@ -73,7 +73,8 @@ ContentView().theme(try Theme(brand: brand, brandDark: brandDark))
 ```
 
 `Theme` checks all pairs of colors the components use against WCAG 2.1 AA, 4.5 for text and 3 for outlines and
-symbols, and throws if one fails. For a yellow accent, `#ffd500`:
+symbols, and throws if one fails. Background, surface, accent and danger have to be opaque, because nobody can tell the
+contrast on a color that shows what is behind it. For a yellow accent, `#ffd500`:
 
 ```
 Not enough contrast: light: accent on background has 1.3, needs 4.5; light: accent on surface has 1.42, needs 4.5; …
@@ -86,6 +87,7 @@ Not enough contrast: light: accent on background has 1.3, needs 4.5; light: acce
 
 - **Not yet run on a phone.** The package compiles for iOS devices; everything else was seen and tested on macOS.
   Dynamic Type, the keyboard and VoiceOver itself were never tried on iOS.
+- Pulling a toast down to remove it has no automatic test.
 - Contrast is checked for the theme. That is one part of WCAG, not a claim that an app made with it conforms.
 - From token files, sRGB colors and dimensions in `px` or `rem` are used. References in braces work; `$ref`,
   `$extends` and other color spaces do not.
