@@ -9,6 +9,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "SwiftUIComponents", resources: [.process("Tokens")]),
+        .executableTarget(name: "Gallery", dependencies: ["SwiftUIComponents"], path: "Examples/Gallery"),
         .testTarget(name: "SwiftUIComponentsTests", dependencies: ["SwiftUIComponents"]),
     ]
 )

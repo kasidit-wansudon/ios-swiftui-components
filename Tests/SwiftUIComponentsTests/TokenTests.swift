@@ -70,6 +70,7 @@ private func tokens(_ json: String) throws -> TokenSet { try TokenSet(Data(json.
             for pair in palette.pairs { #expect(pair.contrast >= pair.needed, "\(pair.front) on \(pair.back)") }
         }
         #expect(Theme.standard.light != Theme.standard.dark)
+        for color in Avatar.backdrops { #expect(RGBA(1, 1, 1).contrast(on: color) >= 4.5) }
     }
 
     @Test func refusesABrandThatNobodyCanRead() throws {
