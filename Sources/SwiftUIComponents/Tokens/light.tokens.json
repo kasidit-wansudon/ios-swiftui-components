@@ -1,0 +1,27 @@
+{
+  "color": {
+    "$type": "color",
+    "background": { "$value": { "colorSpace": "srgb", "components": [0.9686, 0.9608, 0.9451], "hex": "#f7f5f1" } },
+    "surface": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#ffffff" } },
+    "text": { "$value": { "colorSpace": "srgb", "components": [0.1137, 0.1098, 0.102], "hex": "#1d1c1a" } },
+    "textMuted": { "$value": { "colorSpace": "srgb", "components": [0.3686, 0.3529, 0.3255], "hex": "#5e5a53" } },
+    "border": { "$value": { "colorSpace": "srgb", "components": [0.5412, 0.5216, 0.4824], "hex": "#8a857b" } },
+    "accent": { "$value": { "colorSpace": "srgb", "components": [0.0431, 0.4, 0.3765], "hex": "#0b6660" } },
+    "onAccent": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#ffffff" } },
+    "danger": { "$value": { "colorSpace": "srgb", "components": [0.702, 0.149, 0.1176], "hex": "#b3261e" } },
+    "onDanger": { "$value": { "colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#ffffff" } },
+    "success": { "$value": { "colorSpace": "srgb", "components": [0.1686, 0.4784, 0.2392], "hex": "#2b7a3d" } },
+    "warning": { "$value": { "colorSpace": "srgb", "components": [0.5608, 0.3529, 0.0], "hex": "#8f5a00" } }
+  },
+  "space": {
+    "$type": "dimension",
+    "small": { "$value": { "value": 8, "unit": "px" } },
+    "medium": { "$value": { "value": 12, "unit": "px" } },
+    "large": { "$value": { "value": 16, "unit": "px" } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "control": { "$value": { "value": 10, "unit": "px" } },
+    "card": { "$value": { "value": 14, "unit": "px" } }
+  }
+}

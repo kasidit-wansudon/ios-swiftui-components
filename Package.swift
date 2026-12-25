@@ -1,7 +1,6 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.0
 import PackageDescription
 
-// Swift Package for ios-swiftui-components
 let package = Package(
     name: "SwiftUIComponents",
     platforms: [.iOS(.v16), .macOS(.v13)],
@@ -9,9 +8,7 @@ let package = Package(
         .library(name: "SwiftUIComponents", targets: ["SwiftUIComponents"]),
     ],
     targets: [
-        .target(name: "SwiftUIComponents", path: "Sources/SwiftUIComponents"),
-        .testTarget(name: "SwiftUIComponentsTests",
-                    dependencies: ["SwiftUIComponents"],
-                    path: "Tests/SwiftUIComponentsTests"),
+        .target(name: "SwiftUIComponents", resources: [.process("Tokens")]),
+        .testTarget(name: "SwiftUIComponentsTests", dependencies: ["SwiftUIComponents"]),
     ]
 )
