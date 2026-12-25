@@ -24,6 +24,7 @@ For an app (iOS 16, macOS 13, Swift 6) add the package by its URL and the branch
 ## A form
 
 ```swift
+import SwiftUI
 import SwiftUIComponents
 
 struct SignUp: View {
