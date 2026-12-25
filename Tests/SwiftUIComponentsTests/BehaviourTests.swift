@@ -249,6 +249,16 @@ import Testing
         #expect(undone == ["A", "B"] && center.current == nil)
     }
 
+    @Test func anUndoThatHadToStepAsideIsNotCrowdedOut() {
+        let center = center
+        center.show("Archived", action: NoticeAction("Undo") {})
+        center.show("failed", tone: .error)
+        for i in 0..<6 { center.show("info \(i)") }
+        #expect(center.waiting.map(\.message) == ["Archived", "info 2", "info 3", "info 4", "info 5"])
+        for i in 0..<6 { center.show("Deleted \(i)", action: NoticeAction("Undo") {}) }
+        #expect(center.waiting.count == 7 && center.waiting.allSatisfy { $0.action != nil })
+    }
+
     @Test func anErrorDoesNotWaitForAnAnswer() async {
         let center = center
         center.show("Archived", action: NoticeAction("Undo") {})

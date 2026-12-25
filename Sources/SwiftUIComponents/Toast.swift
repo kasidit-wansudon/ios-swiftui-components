@@ -95,8 +95,8 @@ public struct Banner: View {
     }
 
     /// The same message again only counts up, unless it has an action: each "Undo" belongs to a different thing.
-    /// Errors go before everything else that waits, and when more than five wait, the oldest that is not an error is
-    /// left out.
+    /// Errors go before everything else that waits. When more than five wait, the oldest is left out, but never an error
+    /// or a message with an action.
     ///
     /// A message goes away after the time it takes to read it. One with an action stays until it is answered, because
     /// not everybody can reach a button within seconds. Only an error does not wait for that: it is shown at once, and
@@ -119,7 +119,7 @@ public struct Banner: View {
         }
         let position = tone == .error ? waiting.firstIndex { $0.tone != .error } : nil
         waiting.insert(toast, at: position ?? waiting.endIndex)
-        if waiting.count > 5, let oldest = waiting.firstIndex(where: { $0.tone != .error }) { waiting.remove(at: oldest) }
+        if waiting.count > 5, let oldest = waiting.firstIndex(where: { $0.tone != .error && $0.action == nil }) { waiting.remove(at: oldest) }
         if current == nil { next() }
     }
 
