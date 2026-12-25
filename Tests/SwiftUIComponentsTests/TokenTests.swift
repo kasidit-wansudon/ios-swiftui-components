@@ -73,6 +73,23 @@ private func tokens(_ json: String) throws -> TokenSet { try TokenSet(Data(json.
         for color in Avatar.backdrops { #expect(RGBA(1, 1, 1).contrast(on: color) >= 4.5) }
     }
 
+    @Test func noPairIsLeftOut() throws {
+        let names = ["background", "surface", "text", "textMuted", "border", "accent", "onAccent", "danger", "onDanger", "success", "warning"]
+        let fog = try tokens(#"{"color": {\#(names.map { ##""\##($0)": {"$value": "#808080"}"## }.joined(separator: ", "))}}"#)
+        let texts = ["text", "textMuted", "accent", "danger"], shapes = ["border", "success", "warning"]
+        let expected = ["background", "surface"].flatMap { back in
+            texts.map { "light: \($0) on \(back) has 1.0, needs 4.5" } + shapes.map { "light: \($0) on \(back) has 1.0, needs 3.0" }
+        } + ["light: onAccent on accent has 1.0, needs 4.5", "light: onDanger on danger has 1.0, needs 4.5"]
+        let refusal = #expect(throws: Theme.TooFaint.self) { try Theme(brand: fog, brandDark: tokens("{}")) }
+        #expect(refusal?.pairs == expected)
+
+        for name in ["text", "textMuted", "border", "success", "warning"] {   // each one alone, too
+            let white = try tokens(##"{"color": {"\##(name)": {"$value": "#ffffff"}}}"##)
+            let refusal = #expect(throws: Theme.TooFaint.self) { try Theme(brand: white, brandDark: tokens("{}")) }
+            #expect(refusal?.pairs.count == 2 && refusal?.pairs.allSatisfy { $0.hasPrefix("light: \(name) on ") } == true)
+        }
+    }
+
     @Test func refusesABrandThatNobodyCanRead() throws {
         let yellow = try tokens(##"{"color": {"accent": {"$value": "#ffd500"}}}"##), none = try tokens("{}")
         let refusal = #expect(throws: Theme.TooFaint.self) { try Theme(brand: yellow, brandDark: none) }
