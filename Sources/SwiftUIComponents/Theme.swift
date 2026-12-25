@@ -42,10 +42,16 @@ public struct Palette: Sendable, Equatable {
 
     init(_ tokens: TokenSet) throws {
         func color(_ name: String) throws -> RGBA { try tokens.color("color.\(name)") }
-        background = try color("background"); surface = try color("surface")
+        /// What lies under other colors. If one could look through it, nobody could tell the contrast on it.
+        func opaque(_ name: String) throws -> RGBA {
+            let found = try color(name)
+            guard found.alpha == 1 else { throw TokenSet.Problem.invalid("color.\(name)", reason: "has to be opaque") }
+            return found
+        }
+        background = try opaque("background"); surface = try opaque("surface")
         text = try color("text"); textMuted = try color("textMuted"); border = try color("border")
-        accent = try color("accent"); onAccent = try color("onAccent")
-        danger = try color("danger"); onDanger = try color("onDanger")
+        accent = try opaque("accent"); onAccent = try color("onAccent")
+        danger = try opaque("danger"); onDanger = try color("onDanger")
         success = try color("success"); warning = try color("warning")
     }
 
