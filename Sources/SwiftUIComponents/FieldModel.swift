@@ -56,11 +56,13 @@ import SwiftUI
         return await checkNow()?.value ?? (problem == nil)
     }
 
-    /// Validates all fields, so that every mistake shows at once and not one per attempt.
+    /// Validates all fields, so that every mistake shows at once and not one per attempt. False also when a text was
+    /// changed meanwhile: what is sent afterwards has to be what was validated.
     public static func validate(_ fields: [FieldModel]) async -> Bool {
+        let texts = fields.map(\.text)
         var results: [Bool] = []
         for task in fields.map({ field in Task { await field.validate() } }) { results.append(await task.value) }
-        return !results.contains(false)
+        return !results.contains(false) && fields.map(\.text) == texts
     }
 
     private var brokenRule: String? { rules.lazy.compactMap { [text] in $0.problem(text) }.first }
