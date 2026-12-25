@@ -87,25 +87,36 @@ public struct Banner: View {
     private let clock: any Clock<Duration>
     private let announce: @MainActor (String) -> Void
     private var timer: Task<Void, Never>?
+    private var isHeld = false
 
     public convenience init() { self.init(clock: ContinuousClock(), announce: SwiftUIComponents.announce) }
     init(clock: any Clock<Duration>, announce: @escaping @MainActor (String) -> Void) {
         (self.clock, self.announce) = (clock, announce)
     }
 
-    /// The same message again only counts up. Errors go before everything else that waits, and when more than five
-    /// wait, the oldest that is not an error is left out.
+    /// The same message again only counts up, unless it has an action: each "Undo" belongs to a different thing.
+    /// Errors go before everything else that waits, and when more than five wait, the oldest that is not an error is
+    /// left out.
     ///
     /// A message goes away after the time it takes to read it. One with an action stays until it is answered, because
-    /// not everybody can reach a button within seconds.
+    /// not everybody can reach a button within seconds. Only an error does not wait for that: it is shown at once, and
+    /// the message with the action comes back after it.
     public func show(_ message: String, tone: Tone = .info, action: NoticeAction? = nil) {
-        if current?.message == message, current?.tone == tone {
-            current!.count += 1
-            startTimer()
+        let toast = Toast(message: message, tone: tone, action: action)
+        func isSame(_ other: Toast) -> Bool { other.message == message && other.tone == tone && other.action == nil && action == nil }
+        if let current, isSame(current) {
+            self.current!.count += 1
+            if !isHeld { startTimer() }
             return
         }
-        if waiting.contains(where: { $0.message == message && $0.tone == tone }) { return }
-        let toast = Toast(message: message, tone: tone, action: action)
+        if let same = waiting.firstIndex(where: isSame) {
+            waiting[same].count += 1
+            return
+        }
+        if tone == .error, let current, current.action != nil, current.tone != .error {
+            waiting.insert(contentsOf: [toast, current], at: 0)   // no errors wait here, they would have been shown
+            return next()
+        }
         let position = tone == .error ? waiting.firstIndex { $0.tone != .error } : nil
         waiting.insert(toast, at: position ?? waiting.endIndex)
         if waiting.count > 5, let oldest = waiting.firstIndex(where: { $0.tone != .error }) { waiting.remove(at: oldest) }
@@ -119,11 +130,12 @@ public struct Banner: View {
     func dismiss(_ id: UUID) { if current?.id == id { next() } }
 
     /// Stops the time while a finger or the pointer is on the message.
-    func hold() { timer?.cancel() }
-    func release() { if current != nil { startTimer() } }
+    func hold() { isHeld = true; timer?.cancel() }
+    func release() { isHeld = false; startTimer() }
 
     private func next() {
         timer?.cancel()
+        isHeld = false
         current = waiting.isEmpty ? nil : waiting.removeFirst()
         guard let current else { return }
         announce(current.message)
